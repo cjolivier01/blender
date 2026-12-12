@@ -45,7 +45,7 @@ Project Files
 
 Package Targets
 
-   * package_deb:       Build a Debian package (Linux only).
+   * package_deb:       Build Debian application and APT pin packages (Linux only).
    * package_archive:   Build an archive package.
 
 Testing Targets
@@ -473,7 +473,7 @@ package_archive: .FORCE
 
 package_deb: .FORCE
 	$(BUILD_COMMAND) -C "$(BUILD_DIR)" package_deb
-	@echo deb in "$(BUILD_DIR)/release"
+	@echo Debian packages in "$(BUILD_DIR)/release"
 
 
 # -----------------------------------------------------------------------------
