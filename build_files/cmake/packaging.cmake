@@ -92,6 +92,7 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
   # treats their driver libraries as unconditional dependencies, so declare
   # only the host libraries required by the portable application itself.
   string(JOIN ", " CPACK_DEBIAN_PACKAGE_DEPENDS
+    hicolor-icon-theme
     "libc6 (>= 2.43)"
     libgcc-s1
     libstdc++6
@@ -113,6 +114,41 @@ if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
 
   # Keep the portable layout together and out of the system library paths.
   set(CPACK_PACKAGING_INSTALL_PREFIX "/opt/blender-${MAJOR_VERSION}.${MINOR_VERSION}")
+
+  # Expose the portable application through the standard desktop and command-line paths.
+  # CPack only adds this payload for DEB in packaging_project.cmake.
+  set(_blender_deb_integration_dir "${CMAKE_BINARY_DIR}/debian-integration")
+  set(_blender_deb_integration_usr "${_blender_deb_integration_dir}/usr")
+  file(REMOVE_RECURSE "${_blender_deb_integration_dir}")
+  file(MAKE_DIRECTORY
+    "${_blender_deb_integration_usr}/bin"
+    "${_blender_deb_integration_usr}/share/applications"
+    "${_blender_deb_integration_usr}/share/icons/hicolor/scalable/apps"
+    "${_blender_deb_integration_usr}/share/icons/hicolor/symbolic/apps"
+  )
+  file(CHMOD_RECURSE "${_blender_deb_integration_dir}"
+    PERMISSIONS
+      OWNER_READ OWNER_WRITE OWNER_EXECUTE
+      GROUP_READ GROUP_EXECUTE
+      WORLD_READ WORLD_EXECUTE)
+  file(CREATE_LINK
+    "${CPACK_PACKAGING_INSTALL_PREFIX}/blender"
+    "${_blender_deb_integration_usr}/bin/blender"
+    SYMBOLIC)
+  file(CREATE_LINK
+    "${CPACK_PACKAGING_INSTALL_PREFIX}/blender.desktop"
+    "${_blender_deb_integration_usr}/share/applications/blender.desktop"
+    SYMBOLIC)
+  file(CREATE_LINK
+    "${CPACK_PACKAGING_INSTALL_PREFIX}/blender.svg"
+    "${_blender_deb_integration_usr}/share/icons/hicolor/scalable/apps/blender.svg"
+    SYMBOLIC)
+  file(CREATE_LINK
+    "${CPACK_PACKAGING_INSTALL_PREFIX}/blender-symbolic.svg"
+    "${_blender_deb_integration_usr}/share/icons/hicolor/symbolic/apps/blender-symbolic.svg"
+    SYMBOLIC)
+  unset(_blender_deb_integration_dir)
+  unset(_blender_deb_integration_usr)
 endif()
 
 # Mac Bundle
@@ -154,7 +190,12 @@ endif()
 set(CPACK_PACKAGE_EXECUTABLES "blender-launcher" "Blender ${MAJOR_VERSION}.${MINOR_VERSION}")
 set(CPACK_CREATE_DESKTOP_LINKS "blender-launcher" "Blender ${MAJOR_VERSION}.${MINOR_VERSION}")
 
-set(CPACK_PROJECT_CONFIG_FILE "${CMAKE_SOURCE_DIR}/build_files/cmake/packaging_project.cmake")
+configure_file(
+  "${CMAKE_SOURCE_DIR}/build_files/cmake/packaging_project.cmake"
+  "${CMAKE_BINARY_DIR}/packaging_project.cmake"
+  @ONLY
+)
+set(CPACK_PROJECT_CONFIG_FILE "${CMAKE_BINARY_DIR}/packaging_project.cmake")
 include(CPack)
 
 if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
